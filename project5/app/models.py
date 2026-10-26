@@ -4,7 +4,7 @@ from typing import Optional
 
 from sqlalchemy import (
     BigInteger, String, Text, Numeric, Integer, DateTime, ForeignKey, 
-    CheckConstraint, Index, func
+    CheckConstraint, Index, func, JSON
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -98,4 +98,16 @@ class OrderItem(Base):
         CheckConstraint("quantity > 0", name="ck_order_items_quantity_positive"),
         Index("idx_order_items_order_id", "order_id"),
         Index("idx_order_items_product_id", "product_id"),
+    )
+
+
+class Outbox(Base):
+    __tablename__ = "outbox"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    topic: Mapped[str] = mapped_column(String(128), nullable=False)
+    payload: Mapped[dict] = mapped_column(JSON, nullable=False)
+    published: Mapped[bool] = mapped_column(default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
     )
