@@ -5,7 +5,7 @@ import os
 from aiokafka import AIOKafkaProducer
 from sqlalchemy import select
 from app.database import async_session_factory
-from app.models import Outbox  # Убедитесь, что модель Outbox описана в models.py
+from app.models import Outbox
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("OutboxPoller")
@@ -22,7 +22,6 @@ async def poll_outbox():
         while True:
             async with async_session_factory() as session:
                 async with session.begin():
-                    # Выбираем пачку неопубликованных событий с блокировкой строки (защита от гонок)
                     stmt = (
                         select(Outbox)
                         .where(Outbox.published == False)

@@ -1,0 +1,85 @@
+
+import asyncio
+import grpc
+from concurrent import futures
+from grpc import aio
+
+from app.generated import catalog_pb2, catalog_pb2_grpc
+from app.database import async_session_factory
+from app.models import Product
+from sqlalchemy import select
+
+
+class CatalogServicer(catalog_pb2_grpc.CatalogServiceServicer):
+    """gRPC-реализация сервиса каталога."""
+
+    async def GetProduct(self, request, context):
+        async with async_session_factory() as db:
+            product = await db.get(Product, request.id)
+            if not product:
+                await context.abort(grpc.StatusCode.NOT_FOUND, "Product not found")
+            return catalog_pb2.Product(
+                id=product.id,
+                sku=product.sku,
+                name=product.name,
+                price=str(product.price),
+                stock=product.stock,
+            )
+
+    async def ListProducts(self, request, context):
+        async with async_session_factory() as db:
+            result = await db.execute(
+                select(Product).limit(request.limit).offset(request.offset)
+            )
+            products = result.scalars().all()
+            return catalog_pb2.ListProductsResponse(
+                products=[
+                    catalog_pb2.Product(
+                        id=p.id, sku=p.sku, name=p.name,
+                        price=str(p.price), stock=p.stock,
+                    ) for p in products
+                ],
+                total=len(products),
+            )
+
+    async def ReserveStock(self, request, context):
+        """Резервирует stock под заказ."""
+        async with async_session_factory() as db:
+            product = await db.get(Product, request.product_id)
+            if not product:
+                return catalog_pb2.ReserveStockResponse(
+                    success=False, message="Product not found"
+                )
+            if product.stock < request.quantity:
+                return catalog_pb2.ReserveStockResponse(
+                    success=False, message="Insufficient stock"
+                )
+            product.stock -= request.quantity
+            await db.commit()
+            return catalog_pb2.ReserveStockResponse(
+                success=True, message=f"Reserved {request.quantity}"
+            )
+
+    async def ReleaseStock(self, request, context):
+        """Компенсирующая транзакция: возвращает stock."""
+        async with async_session_factory() as db:
+            product = await db.get(Product, request.product_id)
+            if product:
+                product.stock += request.quantity
+                await db.commit()
+            return catalog_pb2.ReleaseStockResponse(success=True)
+
+
+async def serve():
+    server = aio.server()
+    catalog_pb2_grpc.add_CatalogServiceServicer_to_server(
+        CatalogServicer(), server
+    )
+    server.add_insecure_port("[::]:50051")
+    await server.start()
+    print("gRPC catalog service listening on :50051")
+    await server.wait_for_termination()
+
+
+if __name__ == "__main__":
+    asyncio.run(serve())

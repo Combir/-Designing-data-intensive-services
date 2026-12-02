@@ -5,12 +5,17 @@
 
 3) 
 
+(УНИКАЛЬНЫЕ ID КОНТЕЙНЕРОВ, ЧТОБЫ ДОКАЗАТЬ ЧТО ЗАПРОСЫ РАСПРЕДЕЛЯЮТСЯ ПО РАЗНЫМ СЕРВЕРАМ)
+
 5aa4fdf2912e
 23e6f3f8df8c
 df5163c0b83c
 5aa4fdf2912e
 
 4) 
+
+(Подтвержление работы балансировщика нагрузки (Nginx))
+
 {"service":"highload-shop","instance":"23e6f3f8df8c","status":"running","timestamp":"2026-09-29T07:36:34.631779"}
 {"service":"highload-shop","instance":"23e6f3f8df8c","status":"running","timestamp":"2026-09-29T07:36:34.645507"}
 {"service":"highload-shop","instance":"df5163c0b83c","status":"running","timestamp":"2026-09-29T07:36:34.659105"}

@@ -45,7 +45,6 @@ async def invalidate_pattern(pattern: str) -> None:
 
 
 async def cached(key: str, ttl: int, fetch_fn: Callable, lock_timeout: int = 10):
-    # 1. Проверяем кеш
     cached_value = await get_json(key)
     if cached_value is not None:
         return cached_value
@@ -54,30 +53,25 @@ async def cached(key: str, ttl: int, fetch_fn: Callable, lock_timeout: int = 10)
     acquired = False
     
     try:
-        # Пытаемся захватить мьютекс для защиты от Cache Stampede
         acquired = await redis_client.set(lock_key, "1", nx=True, ex=lock_timeout)
     except Exception:
         acquired = False
     
     if not acquired:
-        # Если не захватили — ждем, пока другой поток запишет данные в кеш
-        for _ in range(40):  # Ждем до ~2 секунд (40 * 0.05с)
+        for _ in range(40):  
             await asyncio.sleep(0.05)
             cached_value = await get_json(key)
             if cached_value is not None:
                 return cached_value
         
-        # Если время ожидания вышло, а кеша всё нет — на всякий случай идем в бд сами
         value = await fetch_fn()
         return value
 
-    # 2. Если мьютекс успешно захвачен — мы единственный поток, кто идет в БД
     try:
         value = await fetch_fn()
         await set_json(key, value, ttl)
         return value
     finally:
-        # 3. Всегда освобождаем блокировку
         try:
             await redis_client.delete(lock_key)
         except Exception:

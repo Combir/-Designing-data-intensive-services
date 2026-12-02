@@ -1,16 +1,13 @@
 services:
   app1:
     build: .
-    container_name: app1
     environment:
       - INSTANCE_NAME=app1
     networks:
       - highload-net
-    # Порт наружу не открываем — доступ только через Nginx
 
   app2:
     build: .
-    container_name: app2
     environment:
       - INSTANCE_NAME=app2
     networks:
@@ -18,7 +15,6 @@ services:
 
   app3:
     build: .
-    container_name: app3
     environment:
       - INSTANCE_NAME=app3
     networks:
@@ -26,7 +22,6 @@ services:
 
   nginx:
     image: nginx:1.27-alpine
-    container_name: nginx-lb
     ports:
       - "8080:80"
     volumes:
