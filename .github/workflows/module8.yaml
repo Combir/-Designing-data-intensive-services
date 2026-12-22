@@ -9,7 +9,7 @@ permissions:
   packages: write
 
 env:
-  IMAGE: ghcr.io/combir/-designing-data-intensive-services/catalog-service
+  IMAGE: ghcr.io/combir/catalog-service
 
 jobs:
   build-test-publish:
